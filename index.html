@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Habit Map">
+<meta name="theme-color" content="#7c3aed">
+<link rel="manifest" href="manifest.json">
+<title>Habit Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #080810;
+  --surface: #0f0f1a;
+  --surface2: #161625;
+  --border: #1e1e32;
+  --border2: #2a2a45;
+  --text: #e8e6ff;
+  --muted: #4a4870;
+  --muted2: #6e6b96;
+  --green: #22c55e;
+  --green-dim: #0e2318;
+  --orange: #f97316;
+  --orange-dim: #1f1208;
+  --blue: #60a5fa;
+  --blue-dim: #091628;
+  --purple: #a855f7;
+  --purple2: #7c3aed;
+  --gold: #fbbf24;
+  --red: #ef4444;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:'Syne',sans-serif;
+  min-height:100vh;overflow-x:hidden;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+body::before{
+  content:'';position:fixed;inset:0;
+  background:
+    radial-gradient(ellipse 700px 500px at 15% 10%,rgba(124,58,237,0.09) 0%,transparent 60%),
+    radial-gradient(ellipse 500px 400px at 85% 85%,rgba(96,165,250,0.06) 0%,transparent 55%),
+    radial-gradient(ellipse 400px 300px at 55% 35%,rgba(168,85,247,0.05) 0%,transparent 50%);
+  pointer-events:none;z-index:0;
+}
+
+/* ── NAV TABS ── */
+#app{display:none;position:relative;z-index:1;}
+
+.nav-tabs{
+  position:sticky;top:0;z-index:100;
+  display:flex;gap:0;
+  background:rgba(8,8,16,0.92);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border2);
+  padding:0 1.5rem;
+  padding-top:env(safe-area-inset-top);
+}
+.nav-tab{
+  flex:1;
+  background:none;border:none;cursor:pointer;
+  color:var(--muted2);
+  font-family:'Space Mono',monospace;font-size:0.65rem;
+  letter-spacing:0.08em;
+  padding:1rem 0.5rem 0.85rem;
+  border-bottom:2px solid transparent;
+  transition:all 0.18s;
+  text-transform:uppercase;
+}
+.nav-tab.active{color:var(--purple);border-bottom-color:var(--purple);}
+.nav-tab:hover:not(.active){color:var(--text);}
+
+/* PAGE WRAPPER */
+.page{display:none;padding:1.5rem 1.5rem 5rem;max-width:1200px;margin:0 auto;}
+.page.active{display:block;}
+
+/* TOPBAR */
+.topbar{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:1.8rem;flex-wrap:wrap;gap:0.8rem;
+}
+.topbar-brand h1{
+  font-size:1.7rem;font-weight:800;letter-spacing:-0.04em;
+  background:linear-gradient(135deg,#e8e6ff,#a78bfa);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  line-height:1;
+}
+.topbar-brand p{
+  font-family:'Space Mono',monospace;font-size:0.58rem;
+  color:var(--muted2);letter-spacing:0.08em;margin-top:0.2rem;
+}
+.date-badge{
+  font-family:'Space Mono',monospace;font-size:0.68rem;
+  color:var(--muted2);
+  background:var(--surface);border:1px solid var(--border2);
+  border-radius:100px;padding:0.35rem 0.9rem;
+}
+
+/* ── LOG PANEL ── */
+.log-panel{
+  background:var(--surface);border:1px solid var(--border2);
+  border-radius:20px;padding:1.4rem 1.5rem;margin-bottom:1.6rem;
+}
+.panel-label{
+  font-family:'Space Mono',monospace;font-size:0.58rem;
+  letter-spacing:0.14em;color:var(--muted2);
+  text-transform:uppercase;margin-bottom:1.1rem;
+}
+.date-row{
+  display:flex;align-items:center;gap:0.7rem;margin-bottom:1.1rem;flex-wrap:wrap;
+}
+.date-row label{font-family:'Space Mono',monospace;font-size:0.7rem;color:var(--muted2);}
+.date-row input[type="date"]{
+  background:var(--bg);border:1.5px solid var(--border2);
+  border-radius:10px;color:var(--text);
+  padding:0.5rem 0.8rem;
+  font-family:'Space Mono',monospace;font-size:0.8rem;
+  outline:none;transition:border-color 0.18s;cursor:pointer;
+}
+.date-row input[type="date"]:focus{border-color:var(--purple);}
+
+.trackers-row{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:0.85rem;margin-bottom:1.1rem;
+}
+.trk{display:flex;flex-direction:column;gap:0.45rem;}
+.trk-lbl{
+  display:flex;align-items:center;gap:0.4rem;
+  font-family:'Space Mono',monospace;font-size:0.6rem;color:var(--muted2);
+}
+.trk-dot{width:7px;height:7px;border-radius:2px;flex-shrink:0;}
+.td1{background:var(--green);}
+.td2{background:var(--orange);}
+.td3{background:var(--blue);}
+.trk-name{
+  background:var(--bg);border:1.5px solid var(--border2);
+  border-radius:8px;color:var(--text);
+  padding:0.42rem 0.6rem;
+  font-family:'Syne',sans-serif;font-size:0.82rem;
+  outline:none;transition:border-color 0.18s;width:100%;
+}
+.trk-name:focus{border-color:var(--purple);}
+.tog{
+  border:1.5px solid var(--border2);border-radius:10px;
+  padding:0.55rem;
+  font-family:'Space Mono',monospace;font-size:0.68rem;
+  text-align:center;cursor:pointer;user-select:none;
+  background:var(--bg);color:var(--muted2);transition:all 0.15s;
+}
+.tog:hover{border-color:var(--muted2);}
+.tog.on1{background:#061c0f;border-color:var(--green);color:var(--green);box-shadow:0 0 14px rgba(34,197,94,0.18);}
+.tog.on2{background:#1a0d00;border-color:var(--orange);color:var(--orange);box-shadow:0 0 14px rgba(249,115,22,0.18);}
+.tog.on3{background:#060e1c;border-color:var(--blue);color:var(--blue);box-shadow:0 0 14px rgba(96,165,250,0.18);}
+.log-btn{
+  background:linear-gradient(135deg,var(--purple2),var(--purple));
+  border:none;border-radius:12px;color:#fff;
+  padding:0.65rem 2rem;
+  font-family:'Syne',sans-serif;font-weight:700;font-size:0.88rem;
+  cursor:pointer;letter-spacing:0.02em;
+  box-shadow:0 4px 18px rgba(168,85,247,0.3);transition:all 0.15s;
+}
+.log-btn:hover{transform:translateY(-1px);box-shadow:0 8px 26px rgba(168,85,247,0.45);}
+.log-btn:active{transform:none;}
+
+/* ── SECTION TITLE ── */
+.section-title{
+  font-family:'Space Mono',monospace;font-size:0.58rem;
+  letter-spacing:0.16em;color:var(--muted2);
+  text-transform:uppercase;margin-bottom:0.9rem;
+}
+
+/* ── STREAK HERO CARDS ── */
+.streak-heroes{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:0.85rem;
+  margin-bottom:1.5rem;
+}
+.streak-hero{
+  background:var(--surface);border:1px solid var(--border2);
+  border-radius:18px;padding:1.2rem 1rem;
+  display:flex;flex-direction:column;gap:0.3rem;
+  position:relative;overflow:hidden;
+}
+.streak-hero::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+}
+.sh-green::before{background:var(--green);}
+.sh-orange::before{background:var(--orange);}
+.sh-blue::before{background:var(--blue);}
+.sh-purple::before{background:linear-gradient(90deg,var(--purple2),var(--purple));}
+
+.sh-label{
+  font-family:'Space Mono',monospace;font-size:0.58rem;
+  letter-spacing:0.1em;color:var(--muted2);text-transform:uppercase;
+}
+.sh-name{font-weight:700;font-size:0.9rem;margin-bottom:0.5rem;}
+.sh-name.nm1{color:var(--green);}
+.sh-name.nm2{color:var(--orange);}
+.sh-name.nm3{color:var(--blue);}
+.sh-name.nm4{
+  background:linear-gradient(135deg,var(--purple),#60a5fa);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+
+/* BIG streak number */
+.sh-streak-val{
+  font-family:'Space Mono',monospace;
+  font-size:2.6rem;font-weight:700;line-height:1;
+  color:var(--gold);
+}
+.sh-streak-unit{
+  font-family:'Space Mono',monospace;font-size:0.7rem;color:var(--muted2);
+  margin-bottom:0.6rem;
+}
+.sh-maxstreak{
+  display:flex;align-items:baseline;gap:0.3rem;
+  font-family:'Space Mono',monospace;font-size:0.62rem;color:var(--muted2);
+}
+.sh-maxstreak-val{
+  font-size:1.15rem;font-weight:700;color:var(--text);
+}
+.sh-total{
+  font-family:'Space Mono',monospace;font-size:0.6rem;color:var(--muted);
+  margin-top:0.1rem;
+}
+
+/* ── MONTH SECTION ── */
+.month-cards{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:0.85rem;margin-bottom:1.5rem;
+}
+.hm-card{
+  background:var(--surface);border:1px solid var(--border2);
+  border-radius:18px;padding:1.1rem 1.2rem;overflow:hidden;
+}
+.hm-card-combined{
+  background:var(--surface);border:1px solid #281d4a;
+  border-radius:18px;padding:1.1rem 1.2rem;overflow:hidden;
+  position:relative;
+}
+.hm-card-combined::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 60% 40% at 50% -5%,rgba(168,85,247,0.08) 0%,transparent 60%);
+  pointer-events:none;
+}
+.hm-head{
+  display:flex;justify-content:space-between;align-items:flex-start;
+  margin-bottom:0.9rem;gap:0.4rem;
+}
+.hm-name{font-weight:700;font-size:0.9rem;letter-spacing:-0.02em;}
+.nm1{color:var(--green);}
+.nm2{color:var(--orange);}
+.nm3{color:var(--blue);}
+.nm4{
+  background:linear-gradient(135deg,var(--purple),#60a5fa);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+
+/* month mini-stats (smaller, in hm-head) */
+.hm-mini-stats{display:flex;flex-direction:column;align-items:flex-end;gap:0.15rem;}
+.hm-mini-stat{
+  font-family:'Space Mono',monospace;font-size:0.6rem;
+  color:var(--muted2);white-space:nowrap;
+}
+.hm-mini-stat span{color:var(--text);font-weight:700;}
+.hm-mini-stat.gv span{color:var(--gold);}
+
+/* MONTH CALENDAR */
+.month-cal{display:flex;flex-direction:column;gap:0;}
+.month-cal-head{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:3px;}
+.mcal-dow{
+  font-family:'Space Mono',monospace;font-size:0.48rem;
+  color:var(--muted);text-align:center;padding:2px 0;
+}
+.month-cal-weeks{display:flex;flex-direction:column;gap:2px;}
+.mcal-week{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;}
+.mcal-cell{
+  aspect-ratio:1;border-radius:4px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Space Mono',monospace;font-size:0.48rem;
+  cursor:default;transition:transform 0.1s;
+}
+.mcal-cell:hover{transform:scale(1.2);z-index:5;}
+.mcal-cell.empty{background:transparent;}
+.mcal-cell.future{background:var(--surface2);opacity:0.25;}
+.mcal-cell.today-ring{box-shadow:0 0 0 1.5px var(--purple);}
+.mc-g0{background:var(--green-dim);color:var(--muted);}
+.mc-g1{background:var(--green);color:#000;font-weight:700;box-shadow:0 0 5px rgba(34,197,94,0.45);}
+.mc-o0{background:var(--orange-dim);color:var(--muted);}
+.mc-o1{background:var(--orange);color:#000;font-weight:700;box-shadow:0 0 5px rgba(249,115,22,0.45);}
+.mc-b0{background:var(--blue-dim);color:var(--muted);}
+.mc-b1{background:var(--blue);color:#000;font-weight:700;box-shadow:0 0 5px rgba(96,165,250,0.45);}
+.mc-f0{background:#0a0a14;color:var(--muted);}
+.mc-f1{background:var(--blue);color:#000;font-weight:700;}
+.mc-f2{background:var(--orange);color:#000;font-weight:700;}
+.mc-f3{background:var(--purple);color:#fff;font-weight:700;box-shadow:0 0 7px rgba(168,85,247,0.55);}
+
+/* YEAR HEATMAP */
+.hm-grid-wrap{width:100%;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;}
+.hm-grid-wrap::-webkit-scrollbar{display:none;}
+.hm-grid{display:flex;flex-direction:column;gap:2.5px;}
+.hm-row{display:flex;align-items:center;}
+.hm-day-lbl{
+  font-family:'Space Mono',monospace;font-size:0.48rem;
+  color:var(--muted);width:15px;flex-shrink:0;
+  text-align:right;padding-right:4px;
+}
+.hm-cells{display:flex;gap:2.5px;flex:1;}
+.sq{width:11px;height:11px;border-radius:2.5px;flex-shrink:0;cursor:default;transition:transform 0.1s;}
+.sq:hover{transform:scale(1.6);z-index:5;position:relative;}
+.month-row{display:flex;padding-left:15px;margin-bottom:3px;gap:0;}
+.mo-lbl{font-family:'Space Mono',monospace;font-size:0.48rem;color:var(--muted);white-space:nowrap;flex-shrink:0;}
+.g0{background:var(--green-dim);}
+.g1{background:var(--green);box-shadow:0 0 4px rgba(34,197,94,0.4);}
+.o0{background:var(--orange-dim);}
+.o1{background:var(--orange);box-shadow:0 0 4px rgba(249,115,22,0.4);}
+.b0{background:var(--blue-dim);}
+.b1{background:var(--blue);box-shadow:0 0 4px rgba(96,165,250,0.4);}
+.f0{background:#0a0a14;}
+.f1{background:var(--blue);box-shadow:0 0 4px rgba(96,165,250,0.4);}
+.f2{background:var(--orange);box-shadow:0 0 4px rgba(249,115,22,0.4);}
+.f3{background:var(--purple);box-shadow:0 0 5px rgba(168,85,247,0.55);}
+
+/* LEGEND */
+.legend{display:flex;gap:0.7rem;margin-top:0.7rem;flex-wrap:wrap;}
+.leg-item{display:flex;align-items:center;gap:0.3rem;font-family:'Space Mono',monospace;font-size:0.55rem;color:var(--muted2);}
+.leg-sq{width:9px;height:9px;border-radius:2px;flex-shrink:0;}
+
+/* ── DASHBOARD ── */
+.dash-year-title{
+  font-family:'Space Mono',monospace;font-size:0.65rem;
+  color:var(--muted2);letter-spacing:0.1em;
+  margin-bottom:1.2rem;
+}
+.dash-month-grid{
+  display:grid;grid-template-columns:repeat(6,1fr);gap:0.7rem;
+  margin-bottom:1.5rem;
+}
+.dash-month-card{
+  background:var(--surface);border:1px solid var(--border2);
+  border-radius:14px;padding:0.8rem 0.7rem;cursor:pointer;
+  transition:all 0.18s;position:relative;overflow:hidden;
+}
+.dash-month-card:hover{border-color:var(--purple);transform:translateY(-2px);}
+.dash-month-card.current-month{border-color:var(--purple);}
+.dash-month-card.current-month::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--purple2),var(--purple));
+}
+.dmc-name{
+  font-family:'Space Mono',monospace;font-size:0.62rem;
+  color:var(--muted2);margin-bottom:0.4rem;
+}
+.dmc-bars{display:flex;flex-direction:column;gap:3px;}
+.dmc-bar-row{display:flex;align-items:center;gap:5px;}
+.dmc-bar-track{
+  flex:1;height:4px;border-radius:2px;
+  background:var(--border2);overflow:hidden;
+}
+.dmc-bar-fill{height:100%;border-radius:2px;transition:width 0.4s;}
+.bf1{background:var(--green);}
+.bf2{background:var(--orange);}
+.bf3{background:var(--blue);}
+.dmc-pct{
+  font-family:'Space Mono',monospace;font-size:0.52rem;
+  color:var(--muted2);min-width:24px;text-align:right;
+}
+
+/* dash year summary row */
+.dash-summary-row{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:0.85rem;
+  margin-bottom:1.5rem;
+}
+.dash-sum-card{
+  background:var(--surface);border:1px solid var(--border2);
+  border-radius:16px;padding:1rem 1.1rem;
+}
+.dsc-label{
+  font-family:'Space Mono',monospace;font-size:0.56rem;
+  letter-spacing:0.1em;color:var(--muted2);
+  text-transform:uppercase;margin-bottom:0.3rem;
+}
+.dsc-name{font-weight:700;font-size:0.82rem;margin-bottom:0.6rem;}
+.dsc-val{
+  font-family:'Space Mono',monospace;
+  font-size:2rem;font-weight:700;line-height:1;
+}
+.dsc-sub{
+  font-family:'Space Mono',monospace;font-size:0.6rem;
+  color:var(--muted2);margin-top:0.25rem;
+}
+.dsc-val.v1{color:var(--green);}
+.dsc-val.v2{color:var(--orange);}
+.dsc-val.v3{color:var(--blue);}
+.dsc-val.v4{color:var(--purple);}
+
+/* best month row */
+.dash-best-row{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:0.85rem;
+  margin-bottom:1.5rem;
+}
+.dash-best-card{
+  background:var(--surface);border:1px solid var(--border2);
+  border-radius:16px;padding:1rem 1.1rem;
+}
+.dbc-label{font-family:'Space Mono',monospace;font-size:0.56rem;letter-spacing:0.1em;color:var(--muted2);text-transform:uppercase;margin-bottom:0.3rem;}
+.dbc-name{font-weight:700;font-size:0.88rem;margin-bottom:0.4rem;}
+.dbc-val{font-family:'Space Mono',monospace;font-size:1.6rem;font-weight:700;line-height:1;}
+.dbc-sub{font-family:'Space Mono',monospace;font-size:0.58rem;color:var(--muted2);margin-top:0.2rem;}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:calc(1.5rem + env(safe-area-inset-bottom));right:1.5rem;
+  background:linear-gradient(135deg,var(--purple2),var(--purple));
+  color:#fff;padding:0.65rem 1.1rem;border-radius:12px;
+  font-family:'Space Mono',monospace;font-size:0.72rem;
+  box-shadow:0 10px 40px rgba(168,85,247,0.45);
+  opacity:0;transform:translateY(10px);
+  transition:opacity 0.22s,transform 0.22s;
+  pointer-events:none;z-index:999;
+}
+.toast.show{opacity:1;transform:translateY(0);}
+
+/* ── INSTALL BANNER ── */
+.install-banner{
+  display:none;
+  background:var(--surface);border:1px solid var(--border2);
+  border-radius:14px;padding:0.9rem 1.1rem;
+  margin-bottom:1.2rem;
+  flex-direction:row;align-items:center;gap:0.8rem;
+}
+.install-banner.show{display:flex;}
+.install-banner p{font-size:0.8rem;color:var(--muted2);flex:1;}
+.install-banner p strong{color:var(--text);}
+.install-btn{
+  background:linear-gradient(135deg,var(--purple2),var(--purple));
+  border:none;border-radius:8px;color:#fff;
+  padding:0.5rem 1rem;font-family:'Syne',sans-serif;
+  font-weight:700;font-size:0.78rem;cursor:pointer;
+  white-space:nowrap;
+}
+.install-close{background:none;border:none;color:var(--muted2);cursor:pointer;font-size:1rem;padding:0.2rem;}
+
+/* ── RESPONSIVE ── */
+@media(max-width:1000px){
+  .streak-heroes{grid-template-columns:repeat(2,1fr);}
+  .month-cards{grid-template-columns:repeat(2,1fr);}
+  .dash-month-grid{grid-template-columns:repeat(4,1fr);}
+  .dash-summary-row{grid-template-columns:repeat(2,1fr);}
+  .dash-best-row{grid-template-columns:repeat(2,1fr);}
+}
+@media(max-width:650px){
+  .streak-heroes{grid-template-columns:repeat(2,1fr);}
+  .month-cards{grid-template-columns:1fr 1fr;}
+  .trackers-row{grid-template-columns:1fr;}
+  .dash-month-grid{grid-template-columns:repeat(3,1fr);}
+  .dash-summary-row{grid-template-columns:repeat(2,1fr);}
+  .dash-best-row{grid-template-columns:1fr;}
+  .page{padding:1.2rem 1rem 5rem;}
+  .sh-streak-val{font-size:2rem;}
+}
+@media(max-width:400px){
+  .month-cards{grid-template-columns:1fr;}
+  .dash-month-grid{grid-template-columns:repeat(2,1fr);}
+  .streak-heroes{grid-template-columns:1fr 1fr;}
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- NAV -->
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab('log',this)">Log</button>
+    <button class="nav-tab" onclick="switchTab('month',this)">Month</button>
+    <button class="nav-tab" onclick="switchTab('year',this)">Year</button>
+    <button class="nav-tab" onclick="switchTab('dashboard',this)">Dashboard</button>
+  </div>
+
+  <!-- ══ TAB: LOG ══ -->
+  <div class="page active" id="tab-log">
+    <div class="topbar">
+      <div class="topbar-brand">
+        <h1>Habit Map</h1>
+        <p>// track your streaks · own your growth</p>
+      </div>
+      <div class="date-badge" id="todayBadge">—</div>
+    </div>
+
+    <div class="install-banner" id="installBanner">
+      <p><strong>Install as app</strong> — works offline, lives on your home screen</p>
+      <button class="install-btn" id="installBtn">Install</button>
+      <button class="install-close" onclick="dismissInstall()">✕</button>
+    </div>
+
+    <div class="log-panel">
+      <div class="panel-label">▸ Log Entry</div>
+      <div class="date-row">
+        <label>Date</label>
+        <input type="date" id="dateIn">
+      </div>
+      <div class="trackers-row">
+        <div class="trk">
+          <div class="trk-lbl"><span class="trk-dot td1"></span>Habit 1</div>
+          <input class="trk-name" id="n1" placeholder="e.g. Workout">
+          <div class="tog" id="t1" onclick="tog(1)">✕ Not Done</div>
+        </div>
+        <div class="trk">
+          <div class="trk-lbl"><span class="trk-dot td2"></span>Habit 2</div>
+          <input class="trk-name" id="n2" placeholder="e.g. Reading">
+          <div class="tog" id="t2" onclick="tog(2)">✕ Not Done</div>
+        </div>
+        <div class="trk">
+          <div class="trk-lbl"><span class="trk-dot td3"></span>Habit 3</div>
+          <input class="trk-name" id="n3" placeholder="e.g. Meditation">
+          <div class="tog" id="t3" onclick="tog(3)">✕ Not Done</div>
+        </div>
+      </div>
+      <button class="log-btn" onclick="logDay()">Log Day →</button>
+    </div>
+
+    <!-- Streak heroes on log page -->
+    <div class="section-title">▸ Your Streaks</div>
+    <div class="streak-heroes">
+      <div class="streak-hero sh-green">
+        <div class="sh-label">streak</div>
+        <div class="sh-name nm1" id="shn1">Habit 1</div>
+        <div class="sh-streak-val" id="ss1">0</div>
+        <div class="sh-streak-unit">days in a row</div>
+        <div class="sh-maxstreak">Best: <span class="sh-maxstreak-val" id="sm1">0</span>d</div>
+        <div class="sh-total" id="st1">0 days total</div>
+      </div>
+      <div class="streak-hero sh-orange">
+        <div class="sh-label">streak</div>
+        <div class="sh-name nm2" id="shn2">Habit 2</div>
+        <div class="sh-streak-val" id="ss2">0</div>
+        <div class="sh-streak-unit">days in a row</div>
+        <div class="sh-maxstreak">Best: <span class="sh-maxstreak-val" id="sm2">0</span>d</div>
+        <div class="sh-total" id="st2">0 days total</div>
+      </div>
+      <div class="streak-hero sh-blue">
+        <div class="sh-label">streak</div>
+        <div class="sh-name nm3" id="shn3">Habit 3</div>
+        <div class="sh-streak-val" id="ss3">0</div>
+        <div class="sh-streak-unit">days in a row</div>
+        <div class="sh-maxstreak">Best: <span class="sh-maxstreak-val" id="sm3">0</span>d</div>
+        <div class="sh-total" id="st3">0 days total</div>
+      </div>
+      <div class="streak-hero sh-purple">
+        <div class="sh-label">streak</div>
+        <div class="sh-name nm4">⬡ All 3</div>
+        <div class="sh-streak-val" id="ssF">0</div>
+        <div class="sh-streak-unit">perfect days</div>
+        <div class="sh-maxstreak">Best: <span class="sh-maxstreak-val" id="smF">0</span>d</div>
+        <div class="sh-total" id="stF">0 perfect days total</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TAB: MONTH ══ -->
+  <div class="page" id="tab-month">
+    <div class="section-title" id="monthSectionLabel">▸ This Month</div>
+    <div class="month-cards">
+      <div class="hm-card">
+        <div class="hm-head">
+          <span class="hm-name nm1" id="mhn1">Habit 1</span>
+          <div class="hm-mini-stats" id="mst1"></div>
+        </div>
+        <div id="mhm1"></div>
+      </div>
+      <div class="hm-card">
+        <div class="hm-head">
+          <span class="hm-name nm2" id="mhn2">Habit 2</span>
+          <div class="hm-mini-stats" id="mst2"></div>
+        </div>
+        <div id="mhm2"></div>
+      </div>
+      <div class="hm-card">
+        <div class="hm-head">
+          <span class="hm-name nm3" id="mhn3">Habit 3</span>
+          <div class="hm-mini-stats" id="mst3"></div>
+        </div>
+        <div id="mhm3"></div>
+      </div>
+      <div class="hm-card-combined">
+        <div class="hm-head">
+          <span class="hm-name nm4">⬡ Combined</span>
+          <div class="hm-mini-stats" id="mstF"></div>
+        </div>
+        <div id="mhmF"></div>
+        <div class="legend">
+          <div class="leg-item"><div class="leg-sq" style="background:#0a0a14;border:1px solid var(--border2)"></div>None</div>
+          <div class="leg-item"><div class="leg-sq" style="background:var(--blue)"></div>1</div>
+          <div class="leg-item"><div class="leg-sq" style="background:var(--orange)"></div>2</div>
+          <div class="leg-item"><div class="leg-sq" style="background:var(--purple)"></div>All 3</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TAB: YEAR ══ -->
+  <div class="page" id="tab-year">
+    <div class="section-title">▸ Last 365 Days</div>
+    <div style="display:grid;grid-template-columns:1fr;gap:0.85rem;margin-bottom:0.85rem;">
+      <div class="hm-card">
+        <div class="hm-head">
+          <span class="hm-name nm1" id="yhn1">Habit 1</span>
+          <div class="hm-mini-stats" id="yst1"></div>
+        </div>
+        <div id="yhm1"></div>
+      </div>
+      <div class="hm-card">
+        <div class="hm-head">
+          <span class="hm-name nm2" id="yhn2">Habit 2</span>
+          <div class="hm-mini-stats" id="yst2"></div>
+        </div>
+        <div id="yhm2"></div>
+      </div>
+      <div class="hm-card">
+        <div class="hm-head">
+          <span class="hm-name nm3" id="yhn3">Habit 3</span>
+          <div class="hm-mini-stats" id="yst3"></div>
+        </div>
+        <div id="yhm3"></div>
+      </div>
+      <div class="hm-card-combined">
+        <div class="hm-head">
+          <span class="hm-name nm4">⬡ Combined</span>
+          <div class="hm-mini-stats" id="ystF"></div>
+        </div>
+        <div id="yhmF"></div>
+        <div class="legend">
+          <div class="leg-item"><div class="leg-sq" style="background:#0a0a14;border:1px solid var(--border2)"></div>No data</div>
+          <div class="leg-item"><div class="leg-sq" style="background:var(--blue)"></div>1 habit</div>
+          <div class="leg-item"><div class="leg-sq" style="background:var(--orange)"></div>2 habits</div>
+          <div class="leg-item"><div class="leg-sq" style="background:var(--purple)"></div>All 3 ✦</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TAB: DASHBOARD ══ -->
+  <div class="page" id="tab-dashboard">
+    <div class="dash-year-title" id="dashYearTitle">▸ Year Overview — 2025</div>
+
+    <!-- Year totals -->
+    <div class="section-title">Total days completed this year</div>
+    <div class="dash-summary-row">
+      <div class="dash-sum-card">
+        <div class="dsc-label">Habit 1</div>
+        <div class="dsc-name nm1" id="dsh-n1">Workout</div>
+        <div class="dsc-val v1" id="dsh-v1">0</div>
+        <div class="dsc-sub" id="dsh-s1">days · 0%</div>
+      </div>
+      <div class="dash-sum-card">
+        <div class="dsc-label">Habit 2</div>
+        <div class="dsc-name nm2" id="dsh-n2">Reading</div>
+        <div class="dsc-val v2" id="dsh-v2">0</div>
+        <div class="dsc-sub" id="dsh-s2">days · 0%</div>
+      </div>
+      <div class="dash-sum-card">
+        <div class="dsc-label">Habit 3</div>
+        <div class="dsc-name nm3" id="dsh-n3">Meditation</div>
+        <div class="dsc-val v3" id="dsh-v3">0</div>
+        <div class="dsc-sub" id="dsh-s3">days · 0%</div>
+      </div>
+      <div class="dash-sum-card">
+        <div class="dsc-label">All 3 perfect</div>
+        <div class="dsc-name nm4">⬡ Combined</div>
+        <div class="dsc-val v4" id="dsh-vF">0</div>
+        <div class="dsc-sub" id="dsh-sF">perfect days · 0%</div>
+      </div>
+    </div>
+
+    <!-- Best month / longest streak -->
+    <div class="section-title">Records this year</div>
+    <div class="dash-best-row">
+      <div class="dash-best-card">
+        <div class="dbc-label">Best month</div>
+        <div class="dbc-name nm1" id="dbm-n1">—</div>
+        <div class="dbc-val" style="color:var(--green)" id="dbm-v1">—</div>
+        <div class="dbc-sub" id="dbm-s1">days completed</div>
+      </div>
+      <div class="dash-best-card">
+        <div class="dbc-label">Best month</div>
+        <div class="dbc-name nm2" id="dbm-n2">—</div>
+        <div class="dbc-val" style="color:var(--orange)" id="dbm-v2">—</div>
+        <div class="dbc-sub" id="dbm-s2">days completed</div>
+      </div>
+      <div class="dash-best-card">
+        <div class="dbc-label">Best month</div>
+        <div class="dbc-name nm3" id="dbm-n3">—</div>
+        <div class="dbc-val" style="color:var(--blue)" id="dbm-v3">—</div>
+        <div class="dbc-sub" id="dbm-s3">days completed</div>
+      </div>
+    </div>
+
+    <!-- Month-by-month breakdown -->
+    <div class="section-title">Month by month breakdown</div>
+    <div class="dash-month-grid" id="dashMonthGrid"></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════════
+   STORAGE — single user
+═══════════════════════════════════════════════ */
+const LS={
+  get:k=>{try{return JSON.parse(localStorage.getItem(k));}catch{return null;}},
+  set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){console.error(e);}},
+};
+function getData(){return LS.get('hm_data')||{};}
+function setData(d){LS.set('hm_data',d);}
+function getNames(){return LS.get('hm_names')||{n1:'Workout',n2:'Reading',n3:'Meditation'};}
+function setNames(n){LS.set('hm_names',n);}
+
+let DB={};
+let SEL={1:false,2:false,3:false};
+
+/* ═══════════════════════════════════════════════
+   TAB SWITCHING
+═══════════════════════════════════════════════ */
+function switchTab(id,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  btn.classList.add('active');
+  renderAll();
+}
+
+/* ═══════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════ */
+function boot(){
+  DB=getData();
+  const nm=getNames();
+  document.getElementById('n1').value=nm.n1;
+  document.getElementById('n2').value=nm.n2;
+  document.getElementById('n3').value=nm.n3;
+  document.getElementById('dateIn').value=todayStr();
+  // today badge
+  const now=new Date();
+  const MFULL=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const DFULL=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  document.getElementById('todayBadge').textContent=
+    DFULL[now.getDay()]+', '+MFULL[now.getMonth()]+' '+now.getDate();
+  document.getElementById('dashYearTitle').textContent=
+    '▸ Year Overview — '+now.getFullYear();
+  resetToggles();
+  renderAll();
+  document.getElementById('app').style.display='block';
+}
+
+/* ═══════════════════════════════════════════════
+   UTILITIES
+═══════════════════════════════════════════════ */
+function todayStr(){
+  const d=new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function ds(d){
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function isFuture(d){const t=new Date();t.setHours(23,59,59,0);return d>t;}
+
+function resetToggles(){
+  SEL={1:false,2:false,3:false};
+  [1,2,3].forEach(n=>{
+    const el=document.getElementById('t'+n);
+    el.textContent='✕ Not Done';el.className='tog';
+  });
+}
+function tog(n){
+  SEL[n]=!SEL[n];
+  const el=document.getElementById('t'+n);
+  el.textContent=SEL[n]?'✓ Done!':'✕ Not Done';
+  el.className=SEL[n]?'tog on'+n:'tog';
+}
+function logDay(){
+  const date=document.getElementById('dateIn').value;
+  if(!date){toast('⚠ Pick a date first');return;}
+  DB[date]={t1:SEL[1],t2:SEL[2],t3:SEL[3]};
+  setData(DB);saveNames();resetToggles();renderAll();
+  toast('✓ Saved '+date+' · '+Object.values(DB[date]).filter(Boolean).length+'/3 habits');
+}
+function saveNames(){
+  setNames({
+    n1:document.getElementById('n1').value||'Workout',
+    n2:document.getElementById('n2').value||'Reading',
+    n3:document.getElementById('n3').value||'Meditation'
+  });
+}
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2800);
+}
+['n1','n2','n3'].forEach(id=>document.getElementById(id).addEventListener('input',syncNames));
+function syncNames(){
+  const n1=document.getElementById('n1').value||'Habit 1';
+  const n2=document.getElementById('n2').value||'Habit 2';
+  const n3=document.getElementById('n3').value||'Habit 3';
+  ['shn1','mhn1','yhn1','dsh-n1','dbm-n1'].forEach(id=>document.getElementById(id)&&(document.getElementById(id).textContent=n1));
+  ['shn2','mhn2','yhn2','dsh-n2','dbm-n2'].forEach(id=>document.getElementById(id)&&(document.getElementById(id).textContent=n2));
+  ['shn3','mhn3','yhn3','dsh-n3','dbm-n3'].forEach(id=>document.getElementById(id)&&(document.getElementById(id).textContent=n3));
+}
+
+/* ═══════════════════════════════════════════════
+   STATS
+═══════════════════════════════════════════════ */
+function calcStreak(key){
+  let s=0;const d=new Date();d.setHours(12,0,0,0);
+  const tk=ds(d);
+  if(!DB[tk]||!DB[tk][key])d.setDate(d.getDate()-1);
+  while(true){const k=ds(d);if(DB[k]&&DB[k][key])s++;else break;d.setDate(d.getDate()-1);}
+  return s;
+}
+function calcMaxStreak(key){
+  const dates=Object.keys(DB).filter(k=>DB[k]&&DB[k][key]).sort();
+  if(!dates.length)return 0;
+  let max=1,cur=1;
+  for(let i=1;i<dates.length;i++){
+    const p=new Date(dates[i-1]);p.setHours(12);
+    const c=new Date(dates[i]);c.setHours(12);
+    if((c-p)/86400000===1){cur++;if(cur>max)max=cur;}else cur=1;
+  }
+  return max;
+}
+function calcTotal(key){return Object.values(DB).filter(e=>e&&e[key]).length;}
+function countPerfect(){return Object.values(DB).filter(e=>e&&e.t1&&e.t2&&e.t3).length;}
+function calcCombinedStreak(){
+  let s=0;const d=new Date();d.setHours(12,0,0,0);
+  const tk=ds(d);
+  if(!DB[tk]||!(DB[tk].t1&&DB[tk].t2&&DB[tk].t3))d.setDate(d.getDate()-1);
+  while(true){const k=ds(d);if(DB[k]&&DB[k].t1&&DB[k].t2&&DB[k].t3)s++;else break;d.setDate(d.getDate()-1);}
+  return s;
+}
+function calcCombinedMaxStreak(){
+  const dates=Object.keys(DB).filter(k=>DB[k]&&DB[k].t1&&DB[k].t2&&DB[k].t3).sort();
+  if(!dates.length)return 0;
+  let max=1,cur=1;
+  for(let i=1;i<dates.length;i++){
+    const p=new Date(dates[i-1]);p.setHours(12);
+    const c=new Date(dates[i]);c.setHours(12);
+    if((c-p)/86400000===1){cur++;if(cur>max)max=cur;}else cur=1;
+  }
+  return max;
+}
+function calcMonthTotal(key,yr,mo){
+  return Object.keys(DB).filter(k=>{
+    const d=new Date(k);
+    return d.getFullYear()===yr&&d.getMonth()===mo&&DB[k]&&DB[k][key];
+  }).length;
+}
+function calcMonthStreak(key){
+  let s=0;const now=new Date();now.setHours(12,0,0,0);
+  const mo=now.getMonth(),yr=now.getFullYear();
+  const d=new Date(now);
+  if(!DB[ds(d)]||!DB[ds(d)][key])d.setDate(d.getDate()-1);
+  while(d.getMonth()===mo&&d.getFullYear()===yr){
+    const k=ds(d);if(DB[k]&&DB[k][key])s++;else break;d.setDate(d.getDate()-1);
+  }
+  return s;
+}
+function calcMonthMaxStreak(key){
+  const now=new Date();const yr=now.getFullYear(),mo=now.getMonth();
+  const dates=Object.keys(DB).filter(k=>{
+    const d=new Date(k);return d.getFullYear()===yr&&d.getMonth()===mo&&DB[k]&&DB[k][key];
+  }).sort();
+  if(!dates.length)return 0;
+  let max=1,cur=1;
+  for(let i=1;i<dates.length;i++){
+    const p=new Date(dates[i-1]);p.setHours(12);const c=new Date(dates[i]);c.setHours(12);
+    if((c-p)/86400000===1){cur++;if(cur>max)max=cur;}else cur=1;
+  }
+  return max;
+}
+function calcMonthCombinedStreak(){
+  let s=0;const now=new Date();now.setHours(12,0,0,0);
+  const mo=now.getMonth(),yr=now.getFullYear();const d=new Date(now);
+  if(!DB[ds(d)]||!(DB[ds(d)].t1&&DB[ds(d)].t2&&DB[ds(d)].t3))d.setDate(d.getDate()-1);
+  while(d.getMonth()===mo&&d.getFullYear()===yr){
+    const k=ds(d);if(DB[k]&&DB[k].t1&&DB[k].t2&&DB[k].t3)s++;else break;d.setDate(d.getDate()-1);
+  }
+  return s;
+}
+function calcMonthCombinedMaxStreak(){
+  const now=new Date();const yr=now.getFullYear(),mo=now.getMonth();
+  const dates=Object.keys(DB).filter(k=>{
+    const d=new Date(k);return d.getFullYear()===yr&&d.getMonth()===mo&&DB[k]&&DB[k].t1&&DB[k].t2&&DB[k].t3;
+  }).sort();
+  if(!dates.length)return 0;
+  let max=1,cur=1;
+  for(let i=1;i<dates.length;i++){
+    const p=new Date(dates[i-1]);p.setHours(12);const c=new Date(dates[i]);c.setHours(12);
+    if((c-p)/86400000===1){cur++;if(cur>max)max=cur;}else cur=1;
+  }
+  return max;
+}
+function countMonthPerfect(){
+  const now=new Date();const yr=now.getFullYear(),mo=now.getMonth();
+  return Object.keys(DB).filter(k=>{
+    const d=new Date(k);return d.getFullYear()===yr&&d.getMonth()===mo&&DB[k]&&DB[k].t1&&DB[k].t2&&DB[k].t3;
+  }).length;
+}
+
+/* ═══════════════════════════════════════════════
+   MONTH CALENDAR
+═══════════════════════════════════════════════ */
+function buildMonthCal(containerId,colorFn){
+  const el=document.getElementById(containerId);el.innerHTML='';
+  const now=new Date();const yr=now.getFullYear(),mo=now.getMonth();
+  const firstDay=new Date(yr,mo,1).getDay();
+  const daysInMonth=new Date(yr,mo+1,0).getDate();
+  const todayD=now.getDate();
+  const nm1=document.getElementById('n1').value||'H1';
+  const nm2=document.getElementById('n2').value||'H2';
+  const nm3=document.getElementById('n3').value||'H3';
+  const cal=document.createElement('div');cal.className='month-cal';
+  const head=document.createElement('div');head.className='month-cal-head';
+  ['S','M','T','W','T','F','S'].forEach(d=>{
+    const s=document.createElement('div');s.className='mcal-dow';s.textContent=d;head.appendChild(s);
+  });
+  cal.appendChild(head);
+  const weeksDiv=document.createElement('div');weeksDiv.className='month-cal-weeks';
+  let dayCount=1;
+  for(let w=0;w<6;w++){
+    if(dayCount>daysInMonth)break;
+    const week=document.createElement('div');week.className='mcal-week';
+    for(let dow=0;dow<7;dow++){
+      const cell=document.createElement('div');cell.className='mcal-cell';
+      if((w===0&&dow<firstDay)||dayCount>daysInMonth){cell.classList.add('empty');}
+      else{
+        const dStr=yr+'-'+String(mo+1).padStart(2,'0')+'-'+String(dayCount).padStart(2,'0');
+        const future=new Date(yr,mo,dayCount)>new Date(now.getFullYear(),now.getMonth(),now.getDate());
+        if(future){cell.classList.add('future');}
+        else{
+          cell.classList.add(colorFn(dStr));
+          const entry=DB[dStr];
+          const done=[entry&&entry.t1?nm1:'',entry&&entry.t2?nm2:'',entry&&entry.t3?nm3:''].filter(Boolean);
+          cell.title=dStr+(done.length?' · ✓ '+done.join(', '):'');
+          if(dayCount===todayD)cell.classList.add('today-ring');
+        }
+        cell.textContent=dayCount;dayCount++;
+      }
+      week.appendChild(cell);
+    }
+    weeksDiv.appendChild(week);
+  }
+  cal.appendChild(weeksDiv);el.appendChild(cal);
+}
+function mcf1(d){const e=DB[d];return e&&e.t1?'mc-g1':'mc-g0';}
+function mcf2(d){const e=DB[d];return e&&e.t2?'mc-o1':'mc-o0';}
+function mcf3(d){const e=DB[d];return e&&e.t3?'mc-b1':'mc-b0';}
+function mcfF(d){const e=DB[d];if(!e)return 'mc-f0';const s=(e.t1?1:0)+(e.t2?1:0)+(e.t3?1:0);return['mc-f0','mc-f1','mc-f2','mc-f3'][s];}
+
+/* ═══════════════════════════════════════════════
+   YEAR HEATMAP
+═══════════════════════════════════════════════ */
+const MS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const DL=['S','M','T','W','T','F','S'];
+function buildDateGrid(){
+  const today=new Date();today.setHours(12,0,0,0);
+  const end=new Date(today);
+  const start=new Date(today);start.setDate(start.getDate()-364);
+  const startSun=new Date(start);startSun.setDate(startSun.getDate()-startSun.getDay());
+  const allDates=[];const cur=new Date(startSun);
+  while(cur<=end){allDates.push(new Date(cur));cur.setDate(cur.getDate()+1);}
+  const cols=[];
+  for(let i=0;i<allDates.length;i+=7)cols.push(allDates.slice(i,i+7));
+  return{cols,start,end};
+}
+function buildHeatmap(containerId,colorFn){
+  const el=document.getElementById(containerId);el.innerHTML='';
+  const{cols}=buildDateGrid();
+  const nm1=document.getElementById('n1').value||'H1';
+  const nm2=document.getElementById('n2').value||'H2';
+  const nm3=document.getElementById('n3').value||'H3';
+  const cellSize=11,gap=2.5,colW=cellSize+gap;
+  const mRow=document.createElement('div');mRow.className='month-row';
+  let lastM=-1;
+  cols.forEach(col=>{
+    const lbl=document.createElement('span');lbl.className='mo-lbl';
+    lbl.style.width=colW+'px';lbl.style.display='inline-block';
+    const m=col[0].getMonth();
+    if(m!==lastM){lbl.textContent=MS[m];lastM=m;}
+    mRow.appendChild(lbl);
+  });
+  const wrap=document.createElement('div');wrap.className='hm-grid-wrap';
+  const grid=document.createElement('div');grid.className='hm-grid';
+  for(let dow=0;dow<7;dow++){
+    const row=document.createElement('div');row.className='hm-row';
+    const lbl=document.createElement('span');lbl.className='hm-day-lbl';
+    lbl.textContent=dow%2===1?DL[dow]:'';
+    row.appendChild(lbl);
+    const cells=document.createElement('div');cells.className='hm-cells';
+    cols.forEach(col=>{
+      const sq=document.createElement('div');sq.className='sq';
+      const d=col[dow];
+      if(!d||isFuture(d)){sq.classList.add(colorFn(null,true));sq.style.opacity='0.2';}
+      else{
+        const dateKey=ds(d);sq.classList.add(colorFn(dateKey,false));
+        const entry=DB[dateKey];
+        const done=[entry&&entry.t1?nm1:'',entry&&entry.t2?nm2:'',entry&&entry.t3?nm3:''].filter(Boolean);
+        sq.title=dateKey+(done.length?' · ✓ '+done.join(', '):'');
+      }
+      cells.appendChild(sq);
+    });
+    row.appendChild(cells);grid.appendChild(row);
+  }
+  wrap.appendChild(grid);el.appendChild(mRow);el.appendChild(wrap);
+}
+function ycf1(d,e){if(e||!d)return 'g0';const en=DB[d];return en&&en.t1?'g1':'g0';}
+function ycf2(d,e){if(e||!d)return 'o0';const en=DB[d];return en&&en.t2?'o1':'o0';}
+function ycf3(d,e){if(e||!d)return 'b0';const en=DB[d];return en&&en.t3?'b1':'b0';}
+function ycfF(d,e){if(e||!d)return 'f0';const en=DB[d];if(!en)return 'f0';const s=(en.t1?1:0)+(en.t2?1:0)+(en.t3?1:0);return['f0','f1','f2','f3'][s];}
+
+/* ═══════════════════════════════════════════════
+   DASHBOARD
+═══════════════════════════════════════════════ */
+function buildDashboard(){
+  const now=new Date();
+  const yr=now.getFullYear();
+  const daysElapsed=Math.floor((now-(new Date(yr,0,1)))/86400000)+1;
+  const MNAMES=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  // year totals
+  let totals={t1:0,t2:0,t3:0,tF:0};
+  Object.keys(DB).forEach(k=>{
+    const d=new Date(k);
+    if(d.getFullYear()!==yr)return;
+    const e=DB[k];
+    if(!e)return;
+    if(e.t1)totals.t1++;
+    if(e.t2)totals.t2++;
+    if(e.t3)totals.t3++;
+    if(e.t1&&e.t2&&e.t3)totals.tF++;
+  });
+  document.getElementById('dsh-v1').textContent=totals.t1;
+  document.getElementById('dsh-s1').textContent=`days · ${Math.round(totals.t1/daysElapsed*100)}%`;
+  document.getElementById('dsh-v2').textContent=totals.t2;
+  document.getElementById('dsh-s2').textContent=`days · ${Math.round(totals.t2/daysElapsed*100)}%`;
+  document.getElementById('dsh-v3').textContent=totals.t3;
+  document.getElementById('dsh-s3').textContent=`days · ${Math.round(totals.t3/daysElapsed*100)}%`;
+  document.getElementById('dsh-vF').textContent=totals.tF;
+  document.getElementById('dsh-sF').textContent=`perfect days · ${Math.round(totals.tF/daysElapsed*100)}%`;
+
+  // per-month data
+  const monthData=[];
+  for(let m=0;m<12;m++){
+    const daysInM=new Date(yr,m+1,0).getDate();
+    let t1=0,t2=0,t3=0;
+    Object.keys(DB).forEach(k=>{
+      const d=new Date(k);
+      if(d.getFullYear()===yr&&d.getMonth()===m&&DB[k]){
+        if(DB[k].t1)t1++;if(DB[k].t2)t2++;if(DB[k].t3)t3++;
+      }
+    });
+    monthData.push({m,name:MNAMES[m],daysInM,t1,t2,t3});
+  }
+
+  // best month per habit
+  const bestM1=monthData.reduce((a,b)=>b.t1>a.t1?b:a,monthData[0]);
+  const bestM2=monthData.reduce((a,b)=>b.t2>a.t2?b:a,monthData[0]);
+  const bestM3=monthData.reduce((a,b)=>b.t3>a.t3?b:a,monthData[0]);
+  document.getElementById('dbm-v1').textContent=bestM1.t1||'—';
+  document.getElementById('dbm-s1').textContent=bestM1.t1?bestM1.name+' · '+bestM1.daysInM+' day month':'no data yet';
+  document.getElementById('dbm-v2').textContent=bestM2.t2||'—';
+  document.getElementById('dbm-s2').textContent=bestM2.t2?bestM2.name+' · '+bestM2.daysInM+' day month':'no data yet';
+  document.getElementById('dbm-v3').textContent=bestM3.t3||'—';
+  document.getElementById('dbm-s3').textContent=bestM3.t3?bestM3.name+' · '+bestM3.daysInM+' day month':'no data yet';
+
+  // month grid
+  const grid=document.getElementById('dashMonthGrid');
+  grid.innerHTML='';
+  const curMo=now.getMonth();
+  monthData.forEach(({m,name,daysInM,t1,t2,t3})=>{
+    // only show months up to current
+    const isFutureMonth=m>curMo;
+    const card=document.createElement('div');
+    card.className='dash-month-card'+(m===curMo?' current-month':'');
+    if(isFutureMonth){card.style.opacity='0.35';}
+    const p1=Math.round(t1/daysInM*100);
+    const p2=Math.round(t2/daysInM*100);
+    const p3=Math.round(t3/daysInM*100);
+    card.innerHTML=`
+      <div class="dmc-name">${name}</div>
+      <div class="dmc-bars">
+        <div class="dmc-bar-row">
+          <div class="dmc-bar-track"><div class="dmc-bar-fill bf1" style="width:${isFutureMonth?0:p1}%"></div></div>
+          <div class="dmc-pct">${isFutureMonth?'':p1+'%'}</div>
+        </div>
+        <div class="dmc-bar-row">
+          <div class="dmc-bar-track"><div class="dmc-bar-fill bf2" style="width:${isFutureMonth?0:p2}%"></div></div>
+          <div class="dmc-pct">${isFutureMonth?'':p2+'%'}</div>
+        </div>
+        <div class="dmc-bar-row">
+          <div class="dmc-bar-track"><div class="dmc-bar-fill bf3" style="width:${isFutureMonth?0:p3}%"></div></div>
+          <div class="dmc-pct">${isFutureMonth?'':p3+'%'}</div>
+        </div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+/* ═══════════════════════════════════════════════
+   MINI STATS HELPER
+═══════════════════════════════════════════════ */
+function miniStats(streak,maxS,total,label){
+  return `
+    <div class="hm-mini-stat gv">🔥 <span>${streak}d</span></div>
+    <div class="hm-mini-stat">🏆 <span>${maxS}d</span> best</div>
+    <div class="hm-mini-stat">✓ <span>${total}</span> ${label}</div>
+  `;
+}
+
+/* ═══════════════════════════════════════════════
+   RENDER ALL
+═══════════════════════════════════════════════ */
+function renderAll(){
+  syncNames();
+  const now=new Date();
+  const MFULL=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('monthSectionLabel').textContent=
+    '▸ '+MFULL[now.getMonth()]+' '+now.getFullYear();
+
+  // streak heroes
+  const s1=calcStreak('t1'),ms1=calcMaxStreak('t1'),tot1=calcTotal('t1');
+  const s2=calcStreak('t2'),ms2=calcMaxStreak('t2'),tot2=calcTotal('t2');
+  const s3=calcStreak('t3'),ms3=calcMaxStreak('t3'),tot3=calcTotal('t3');
+  const sF=calcCombinedStreak(),msF=calcCombinedMaxStreak(),totF=countPerfect();
+  document.getElementById('ss1').textContent=s1;
+  document.getElementById('sm1').textContent=ms1;
+  document.getElementById('st1').textContent=tot1+' days total';
+  document.getElementById('ss2').textContent=s2;
+  document.getElementById('sm2').textContent=ms2;
+  document.getElementById('st2').textContent=tot2+' days total';
+  document.getElementById('ss3').textContent=s3;
+  document.getElementById('sm3').textContent=ms3;
+  document.getElementById('st3').textContent=tot3+' days total';
+  document.getElementById('ssF').textContent=sF;
+  document.getElementById('smF').textContent=msF;
+  document.getElementById('stF').textContent=totF+' perfect days total';
+
+  // month tab
+  buildMonthCal('mhm1',mcf1);buildMonthCal('mhm2',mcf2);
+  buildMonthCal('mhm3',mcf3);buildMonthCal('mhmF',mcfF);
+  document.getElementById('mst1').innerHTML=miniStats(calcMonthStreak('t1'),calcMonthMaxStreak('t1'),calcMonthTotal('t1',now.getFullYear(),now.getMonth()),'days');
+  document.getElementById('mst2').innerHTML=miniStats(calcMonthStreak('t2'),calcMonthMaxStreak('t2'),calcMonthTotal('t2',now.getFullYear(),now.getMonth()),'days');
+  document.getElementById('mst3').innerHTML=miniStats(calcMonthStreak('t3'),calcMonthMaxStreak('t3'),calcMonthTotal('t3',now.getFullYear(),now.getMonth()),'days');
+  document.getElementById('mstF').innerHTML=miniStats(calcMonthCombinedStreak(),calcMonthCombinedMaxStreak(),countMonthPerfect(),'perfect');
+
+  // year tab
+  buildHeatmap('yhm1',ycf1);buildHeatmap('yhm2',ycf2);
+  buildHeatmap('yhm3',ycf3);buildHeatmap('yhmF',ycfF);
+  document.getElementById('yst1').innerHTML=miniStats(s1,ms1,tot1,'total');
+  document.getElementById('yst2').innerHTML=miniStats(s2,ms2,tot2,'total');
+  document.getElementById('yst3').innerHTML=miniStats(s3,ms3,tot3,'total');
+  document.getElementById('ystF').innerHTML=miniStats(sF,msF,totF,'perfect');
+
+  // sync year header names
+  const nm=getNames();
+  document.getElementById('dsh-n1').textContent=nm.n1;
+  document.getElementById('dsh-n2').textContent=nm.n2;
+  document.getElementById('dsh-n3').textContent=nm.n3;
+  document.getElementById('dbm-n1').textContent=nm.n1;
+  document.getElementById('dbm-n2').textContent=nm.n2;
+  document.getElementById('dbm-n3').textContent=nm.n3;
+
+  buildDashboard();
+}
+
+/* ═══════════════════════════════════════════════
+   PWA — SERVICE WORKER + INSTALL
+═══════════════════════════════════════════════ */
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();deferredPrompt=e;
+  const banner=document.getElementById('installBanner');
+  if(!localStorage.getItem('hm_install_dismissed'))
+    banner.classList.add('show');
+});
+document.getElementById('installBtn').addEventListener('click',async()=>{
+  if(!deferredPrompt)return;
+  deferredPrompt.prompt();
+  const{outcome}=await deferredPrompt.userChoice;
+  deferredPrompt=null;
+  document.getElementById('installBanner').classList.remove('show');
+  if(outcome==='accepted')toast('✓ Habit Map installed!');
+});
+function dismissInstall(){
+  document.getElementById('installBanner').classList.remove('show');
+  localStorage.setItem('hm_install_dismissed','1');
+}
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+
+/* ═══════════════════════════════════════════════
+   START
+═══════════════════════════════════════════════ */
+boot();
+</script>
+</body>
+</html>
